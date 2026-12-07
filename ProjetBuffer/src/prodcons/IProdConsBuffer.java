@@ -1,3 +1,5 @@
+package prodcons;
+
 public interface IProdConsBuffer {
 /**
 * Put the message m in the buffer
