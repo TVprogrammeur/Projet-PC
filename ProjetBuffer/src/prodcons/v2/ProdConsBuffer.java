@@ -11,8 +11,9 @@ public class ProdConsBuffer implements IProdConsBuffer {
     private int in = 0;      // indice d'écriture
     private int out = 0;     // indice de lecture
     private int nmsg = 0;    // nombre de messages actuellement dans le buffer
-    private int totmsg = 0;  // nombre total de messages déposés
+    private int totmsg = 0;  // nombre total de messages produits
 	private int nempty;
+    private int totcons = 0; // nombre total de messages retirés
 
     public ProdConsBuffer() {
     	this.size = 2000;
@@ -30,7 +31,7 @@ public class ProdConsBuffer implements IProdConsBuffer {
 
     @Override
     public synchronized void put(Message m) throws InterruptedException {
-        while (nmsg == nfull) {          // garde : buffer plein
+        while (nmsg == nfull) {          
             wait();
         }
         buffer[in] = m;
@@ -49,6 +50,7 @@ public class ProdConsBuffer implements IProdConsBuffer {
         buffer[out] = null;
         out = (out + 1) % size;
         nmsg--;
+        totcons++;
         notifyAll();
         return m;
     }
@@ -61,5 +63,9 @@ public class ProdConsBuffer implements IProdConsBuffer {
     @Override
     public synchronized int totmsg() {
         return totmsg;
+    }
+
+    public synchronized int totcons() {
+        return totcons;
     }
 }
