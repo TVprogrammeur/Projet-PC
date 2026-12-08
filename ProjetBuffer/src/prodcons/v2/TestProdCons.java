@@ -54,9 +54,13 @@ public class TestProdCons {
         long start = System.currentTimeMillis();
         all.forEach(Thread::start);
 
+        while (expected != buffer.totcons()) {
+            Thread.sleep(100);
+        }
+
         long elapsed = System.currentTimeMillis() - start;
-        
-        Thread.sleep(1000);
+
+        consumers.forEach(Thread::interrupt);
 
         System.out.println("---------------------------------------");
         System.out.println("Messages attendus  : " + expected);

@@ -1,65 +1,116 @@
 package prodcons.v3;
 
+import java.util.concurrent.Semaphore;
+
 import prodcons.IProdConsBuffer;
 import prodcons.Message;
 
 public class ProdConsBuffer implements IProdConsBuffer {
 
-    private int size;
-    private Message[] buffer;
-    private int nfull;
+    private final int size;
+    private final Message[] buffer;
     private int in = 0;      // indice d'écriture
     private int out = 0;     // indice de lecture
     private int nmsg = 0;    // nombre de messages actuellement dans le buffer
     private int totmsg = 0;  // nombre total de messages déposés
-	private int nempty;
+    private int totcons = 0;  // nombre total de messages consommés
+
+    private final Semaphore notFull;   // places libres (init = size)
+    private final Semaphore notEmpty;  // messages disponibles (init = 0)
+    private final Semaphore mutex;     // exclusion mutuelle (binaire)
 
     public ProdConsBuffer() {
-    	this.size = 2000;
-    	this.nfull = size;
-    	this.nempty = 0;
-        this.buffer = new Message[size];
+        this(2000);
     }
 
     public ProdConsBuffer(int size) {
         this.size = size;
-        this.nfull = size;
-    	this.nempty = 0;
         this.buffer = new Message[size];
+        this.notFull = new Semaphore(size);
+        this.notEmpty = new Semaphore(0);
+        this.mutex = new Semaphore(1);
     }
 
     @Override
-    public synchronized void put(Message m) throws InterruptedException {
-        while (nmsg == nfull) {          // garde : buffer plein
-            wait();
+    public void put(Message m) throws InterruptedException {
+        notFull.acquire();          // attend une place libre
+        mutex.acquire();
+        try {
+            buffer[in] = m;
+            in = (in + 1) % size;
+            nmsg++;
+            totmsg++;
+        } finally {
+            mutex.release();
         }
-        buffer[in] = m;
-        in = (in + 1) % size;
-        nmsg++;
-        totmsg++;
-        notifyAll();
+        notEmpty.release();         // un message de plus disponible
     }
 
     @Override
-    public synchronized Message get() throws InterruptedException {
-        while (nmsg == nempty) {             
-            wait();
+    public Message get() throws InterruptedException {
+        notEmpty.acquire();         // attend un message
+        Message m;
+        mutex.acquire();
+        try {
+            m = buffer[out];
+            buffer[out] = null;
+            out = (out + 1) % size;
+            nmsg--;
+            totcons++;
+        } finally {
+            mutex.release();
         }
-        Message m = buffer[out];
-        buffer[out] = null;
-        out = (out + 1) % size;
-        nmsg--;
-        notifyAll();
+        notFull.release();          // une place de plus libre
         return m;
     }
 
     @Override
-    public synchronized int nmsg() {
-        return nmsg;
+    public int nmsg() {
+        try {
+            mutex.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return nmsg;
+        }
+        try {
+            return nmsg;
+        } finally {
+            mutex.release();
+        }
     }
 
     @Override
-    public synchronized int totmsg() {
-        return totmsg;
+    public int totmsg() {
+        try {
+            mutex.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return totmsg;
+        }
+        try {
+            return totmsg;
+        } finally {
+            mutex.release();
+        }
+    }
+
+    public int totcons() {
+        try {
+            mutex.acquire();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return totcons;
+        }
+        try {
+            return totcons;
+        } finally {
+            mutex.release();
+        }
+    }
+
+    @Override
+    public Message[] get(int k) throws InterruptedException {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'get'");
     }
 }
