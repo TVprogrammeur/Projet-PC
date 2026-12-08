@@ -30,6 +30,7 @@ public class TestProdCons {
         int consTime = Integer.parseInt(properties.getProperty("consTime"));
         int minProd  = Integer.parseInt(properties.getProperty("minProd"));
         int maxProd  = Integer.parseInt(properties.getProperty("maxProd"));
+        int maxK     = Integer.parseInt(properties.getProperty("maxK", "5"));
 
         
         ProdConsBuffer buffer = new ProdConsBuffer(bufSz);
@@ -39,7 +40,7 @@ public class TestProdCons {
         for (int i = 0; i < nProd; i++)
             producers.add(new Producer(buffer, prodTime, minProd, maxProd, i+1));
         for (int i = 0; i < nCons; i++) {
-            Consumer c = new Consumer(buffer, consTime,i+1);
+            Consumer c = new Consumer(buffer, consTime, i+1, maxK);
             consumers.add(c);
         }
 
@@ -54,7 +55,22 @@ public class TestProdCons {
         long start = System.currentTimeMillis();
         all.forEach(Thread::start);
 
-        while (expected != buffer.totcons()) {
+        // Attendre la fin des producteurs
+        for (Producer p : producers) p.join();
+
+        // Attendre que les consommateurs vident le buffer. Avec get(k), un
+        // consommateur peut rester bloqué s'il reste moins de k messages :
+        // on s'arrête donc si plus rien ne bouge pendant 500 ms.
+        int last = -1;
+        long lastChange = System.currentTimeMillis();
+        while (buffer.totcons() != expected) {
+            int now = buffer.totcons();
+            if (now != last) {
+                last = now;
+                lastChange = System.currentTimeMillis();
+            } else if (System.currentTimeMillis() - lastChange > 500) {
+                break;
+            }
             Thread.sleep(10);
         }
 
@@ -65,7 +81,9 @@ public class TestProdCons {
         System.out.println("---------------------------------------");
         System.out.println("Messages attendus  : " + expected);
         System.out.println("Messages déposés   : " + buffer.totmsg());
+        System.out.println("Messages retirés   : " + buffer.totcons());
         System.out.println("Restant au buffer  : " + buffer.nmsg());
+        System.out.println("Taille du buffer   : " + bufSz + ", k max : " + maxK);
         System.out.println("Temps d'exécution  : " + elapsed + " ms");
         System.out.println(expected == buffer.totmsg() ? "OK : aucun message perdu"
                                                        : "ERREUR : messages perdus");

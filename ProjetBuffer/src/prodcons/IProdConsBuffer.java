@@ -12,6 +12,12 @@ public void put(Message m) throws InterruptedException;
 **/
 public Message get() throws InterruptedException;
 /**
+* Retrieve n consecutive messages from the prodcons buffer
+**/
+public default Message[] get(int k) throws InterruptedException {
+    throw new UnsupportedOperationException("get(k) non implémenté dans cette version");
+}
+/**
 * Returns the number of messages currently available in
 * the buffer
 **/

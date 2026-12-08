@@ -68,4 +68,10 @@ public class ProdConsBuffer implements IProdConsBuffer {
     public synchronized int totcons() {
         return totcons;
     }
+
+    @Override
+    public Message[] get(int k) throws InterruptedException {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'get'");
+    }
 }
