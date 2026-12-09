@@ -41,6 +41,12 @@ public class ProdConsBuffer implements IProdConsBuffer {
         notifyAll();
     }
 
+    /** put(m, n) n'est pas demandé dans cette version. */
+    @Override
+    public void put(Message m, int n) throws InterruptedException {
+        throw new UnsupportedOperationException("put(m, n) non implémenté dans cette version");
+    }
+
     @Override
     public synchronized Message get() throws InterruptedException {
         while (nmsg == nempty) {             

@@ -52,6 +52,12 @@ public class ProdConsBuffer implements IProdConsBuffer {
      * Retire un message (FIFO). Ne prend pas consMutex :
      * les consommateurs doivent passer par get(k) (get(1) pour un seul message).
      */
+    /** put(m, n) n'est pas demandé dans cette version. */
+    @Override
+    public void put(Message m, int n) throws InterruptedException {
+        throw new UnsupportedOperationException("put(m, n) non implémenté dans cette version");
+    }
+
     @Override
     public Message get() throws InterruptedException {
         notEmpty.acquire();         // attend un message
