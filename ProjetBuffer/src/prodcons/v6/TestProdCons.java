@@ -30,6 +30,8 @@ public class TestProdCons {
         int consTime = Integer.parseInt(properties.getProperty("consTime"));
         int minProd  = Integer.parseInt(properties.getProperty("minProd"));
         int maxProd  = Integer.parseInt(properties.getProperty("maxProd"));
+        int maxN  = Integer.parseInt(properties.getProperty("maxN"));
+        int maxK  = Integer.parseInt(properties.getProperty("maxK"));
 
         
         ProdConsBuffer buffer = new ProdConsBuffer(bufSz);
@@ -37,9 +39,9 @@ public class TestProdCons {
         List<Producer> producers = new ArrayList<>();
         List<Consumer> consumers = new ArrayList<>();
         for (int i = 0; i < nProd; i++)
-            producers.add(new Producer(buffer, prodTime, minProd, maxProd, i+1));
+            producers.add(new Producer(buffer, prodTime, minProd, maxProd, i+1, maxN));
         for (int i = 0; i < nCons; i++) {
-            Consumer c = new Consumer(buffer, consTime,i+1);
+            Consumer c = new Consumer(buffer, consTime, i+1, maxK);
             consumers.add(c);
         }
 

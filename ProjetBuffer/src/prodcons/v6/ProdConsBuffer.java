@@ -18,8 +18,8 @@ public class ProdConsBuffer implements IProdConsBuffer {
     private final Semaphore notFull;   // places libres (init = size)
     private final Semaphore notEmpty;  // messages disponibles (init = 0)
     private final Semaphore mutex;     // exclusion mutuelle (binaire)
-    private final Semaphore prodMutex; // pour bloquer les producteurs
-    private final Semaphore consMutex; // pour bloquer les consommateurs
+    private Semaphore prodMutex; // pour bloquer les producteurs
+    private Semaphore consMutex; // pour bloquer les consommateurs
 
     public ProdConsBuffer() {
         this(2000);
@@ -31,30 +31,26 @@ public class ProdConsBuffer implements IProdConsBuffer {
         this.notFull = new Semaphore(size);
         this.notEmpty = new Semaphore(0);
         this.mutex = new Semaphore(1);
-        this.prodMutex = new Semaphore(1);
-        this.consMutex = new Semaphore(0);
     }
 
     @Override
     public void put(Message m) throws InterruptedException {
-throw new UnsupportedOperationException("put(m, n) non implémenté dans cette version");    }
+throw new UnsupportedOperationException("put(m) non implémenté dans cette version");    }
 
     /** put(m, n) n'est pas demandé dans cette version. */
     @Override
     public void put(Message m, int n) throws InterruptedException {
         if (n <= 0) throw new IllegalArgumentException("n doit être > 0");
-        notFull.acquire();          // attend une place libre
-        mutex.acquire();
-        Semaphore consMutex = new Semaphore(0);
-        Semaphore prodMutex = new Semaphore(n); // pour bloquer les consommateurs jusqu'à ce que tous les n exemplaires soient consommés
+        notFull.acquire();            // attend une place libre
+        consMutex = new Semaphore(0);
+        prodMutex = new Semaphore(n); // pour bloquer les consommateurs jusqu'à ce que tous les n exemplaires soient consommés
         for (int i = 0; i < n; i++) {
             buffer[in] = m;
             in = (in + 1) % size;
-            nmsg++;
-            totmsg++;
             prodMutex.acquire(); // bloque le producteur jusqu'à ce que le consommateur consomme cet exemplaire
         }
-        mutex.release();
+        nmsg++;
+        totmsg++;
         consMutex.release(n); // libère les consommateurs pour consommer les n exemplaires
         notEmpty.release();        
     }
@@ -75,7 +71,7 @@ throw new UnsupportedOperationException("put(m, n) non implémenté dans cette v
         }
         prodMutex.release(); // libère le producteur pour le prochain exemplaire
         notFull.release();   // une place de plus libre
-        consMutex.acquire(); // bloque le consommateur jusqu'à ce que le producteur ait consommé cet exemplaire
+        consMutex.acquire(); // bloque le consommateur jusqu'à ce que tout les exemples du message soient consommés
         return m;
     }
 
@@ -125,7 +121,6 @@ throw new UnsupportedOperationException("put(m, n) non implémenté dans cette v
 
     @Override
     public Message[] get(int k) throws InterruptedException {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'get'");
     }
 }

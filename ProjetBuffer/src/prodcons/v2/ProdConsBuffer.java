@@ -77,7 +77,6 @@ public class ProdConsBuffer implements IProdConsBuffer {
 
     @Override
     public Message[] get(int k) throws InterruptedException {
-        // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'get'");
     }
 }
