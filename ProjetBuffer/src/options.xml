@@ -9,5 +9,4 @@
 	<entry key="minProd">5</entry>
 	<entry key="maxProd">500</entry>
 	<entry key="maxK">5</entry>
-	<entry key="maxN">3</entry>
 </properties>

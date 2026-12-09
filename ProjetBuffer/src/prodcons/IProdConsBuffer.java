@@ -6,13 +6,6 @@ public interface IProdConsBuffer {
 **/
 public void put(Message m) throws InterruptedException;
 /**
-* Put n copies of the message m in the buffer. The producer is
-* blocked until all n copies have been consumed.
-**/
-public default void put(Message m, int n) throws InterruptedException {
-    throw new UnsupportedOperationException("put(m, n) non implémenté dans cette version");
-}
-/**
 * Retrieve a message from the buffer,
 * following a FIFO order (if M1 was put before M2, M1
 * is retrieved before M2)
